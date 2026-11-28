@@ -20,7 +20,8 @@
  * blue pad (the first unused one) splits the slice that is playing at the
  * current playhead, inserts the new slice right after it, and playback
  * carries on into the new slice without a gap. Pads stay in time order.
- * One voice at a time: every pad chokes every other. Playback is one-shot.
+ * One voice at a time: every pad chokes every other. Playback is one-shot
+ * unless gated (below).
  *
  * Fine-tuning: chop points are shared. Moving the start of slice N also
  * moves the end of slice N-1, so slices never gap or overlap. Only slice
@@ -44,11 +45,12 @@
  *
  * Sound: one global attack/hold/decay envelope and one global transpose
  * plus detune (repitch: changes speed and pitch together) apply to every
- * slice. A
- * chop does not retrigger the envelope, so playback stays seamless.
- * Gated mode (set_param("gate", "1")) is Move's A-S-R: full level while
- * the pad that started the voice is held, then Decay is the release, and
- * Hold does nothing. One-shot (the default) is A-H-D. Attack rises
+ * slice. A chop does not retrigger the envelope, so playback stays
+ * seamless. Gated mode (set_param("gate", "1")) is Move's A-S-R: full
+ * level while the pad that started the voice is held, then Decay is the
+ * release, and Hold does nothing. One-shot (the default) is A-H-D.
+ * Switched to gated after the pad was let go, the voice releases from the
+ * level it has; a release under way runs on if switched back. Attack rises
  * linearly; Decay and the release fall in a straight line in dB, -84 dB
  * at their time, then silence (Move's, Set 35). Attack, Hold and Decay
  * follow the pitch, as Move's Envelope Follows Pitch does (on in every
@@ -130,8 +132,7 @@
  * or "stop" fades it out); Noise adds band-passed noise at its Color,
  * following the sound's level, falling 20 dB over the global Decay + 50 ms
  * from the note on (a Gate pad's from the note off);
- * 8-Bit's
- * Decay closes the crush's low-pass from 20 kHz towards 300 Hz,
+ * 8-Bit's Decay closes the crush's low-pass from 20 kHz towards 300 Hz,
  * exponentially, 1/1000 of the way left at the Decay; it runs in output
  * time, so it doesn't follow Transpose. Stretch is Move's (Sets 52, 54):
  * grains of floor(Grain Size x 44100 x pitch) source frames (so H = ceil
@@ -1289,7 +1290,6 @@ static int note_to_pad(int note) {
     return idx < MAX_SLICES ? idx : -1;
 }
 
-/* Start a slice from its beginning. Cuts off whatever was playing. */
 /* The Attack in envelope-clock frames, unfloored (0.1 ms: 4.41). */
 static double attack_f(const live_chopper_t *inst) {
     return inst->attack_us * (MOVE_SAMPLE_RATE / 1e6);
@@ -1311,15 +1311,17 @@ static double attack_end_level(double af, double r) {
  * peak (Set 55): the Attack a line from 0 that stops on its last frame
  * (attack_end_level); under Hold Inf it stays there, over a finite Hold
  * it climbs in a line to the peak, then the Decay from the peak; gated,
- * the peak right after the Attack. */
+ * the peak right after the Attack. A release under way runs on in either
+ * mode, so switching back to Trigger mid-release doesn't bring the voice
+ * back. */
 static float env_gain(const live_chopper_t *inst) {
     double p = inst->env_clock;
     double af = attack_f(inst);
+    if (inst->release_pos >= 0) {
+        if (inst->release_pos >= inst->decay_frames) return 0.0f;
+        return inst->release_gain * expf(-ENV_DECAY_K * (float)inst->release_pos / (float)inst->decay_frames);
+    }
     if (inst->gated) {
-        if (inst->release_pos >= 0) {
-            if (inst->release_pos >= inst->decay_frames) return 0.0f;
-            return inst->release_gain * expf(-ENV_DECAY_K * (float)inst->release_pos / (float)inst->decay_frames);
-        }
         if (af > 0.0 && p <= af) return (float)(p / af);
         return 1.0f;
     }
@@ -1336,7 +1338,8 @@ static float env_gain(const live_chopper_t *inst) {
 }
 
 static int env_finished(const live_chopper_t *inst) {
-    if (inst->gated) return inst->release_pos >= 0 && inst->release_pos >= inst->decay_frames;
+    if (inst->release_pos >= 0) return inst->release_pos >= inst->decay_frames;
+    if (inst->gated) return 0;
     if (inst->hold_frames == HOLD_FULL) return 0;
     return inst->env_clock >= inst->attack_frames + inst->hold_frames + inst->decay_frames;
 }
@@ -1621,7 +1624,7 @@ static double fx_rate(const live_chopper_t *inst, fx_state_t *x, int t) {
  * pad is held). Under a finite Hold Move's noise sits between (Set 42 pad
  * 7, NOTES "Sub Osc and Noise"). */
 static int noise_decay_pos(const live_chopper_t *inst, int t) {
-    if (inst->gated) return inst->release_pos > 0 ? inst->release_pos : 0;
+    if (inst->gated || inst->release_pos >= 0) return inst->release_pos > 0 ? inst->release_pos : 0;
     return t;
 }
 
@@ -1966,6 +1969,7 @@ static void fade_out_voice(live_chopper_t *inst) {
     inst->tail_filter = inst->filter;
 }
 
+/* Start a slice from its beginning. Cuts off whatever was playing. */
 static void play_slice(live_chopper_t *inst, int idx, int note) {
     sample_buf_t *s = inst->current;
     if (!s || idx < 0 || idx >= inst->slice_count) return;
@@ -2349,9 +2353,12 @@ static void set_param(void *instance, const char *key, const char *val) {
         return;
     }
     if (strcmp(key, "gate") == 0) {
-        inst->gated = val[0] == '1';
-        /* Switched to gated after the pad was let go: release now. */
-        if (inst->gated && inst->gate_note < 0) release_voice(inst);
+        int on = val[0] == '1';
+        /* Switched to gated after the pad was let go: release now, from
+         * the level the voice has (read before the mode changes, or a
+         * one-shot voice would jump to the peak first). */
+        if (on && inst->gate_note < 0) release_voice(inst);
+        inst->gated = on;
         return;
     }
     if (strcmp(key, "transpose") == 0) {

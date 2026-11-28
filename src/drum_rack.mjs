@@ -6,7 +6,8 @@
  *
  * Every pad points at the same WAV with Voice_PlaybackStart/Length set to
  * its slice as fractions of the file. All 16 pads share choke group 1.
- * Envelope times are in seconds (A-H-D mode), as in Move's own sets.
+ * Envelope times are in seconds (A-H-D mode, or A-S-R when gated), as in
+ * Move's own sets.
  * The effect sets every pad's effect slot to one of the drum sampler's nine
  * effects, with its two settings; the others stay at Move's defaults. The filter
  * sets every pad's Voice_Filter_* to the same type, cutoff, resonance and

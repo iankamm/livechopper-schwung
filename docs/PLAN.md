@@ -60,7 +60,12 @@ fix bugs, then release v1.0.0. Point releases in between are fine.
    the screen reader (Left/Right now speaks the selected pad), the weekly
    CI run ("Maintenance"); the knob reversed by one click is closed
    (NOTES "Every knob follows Move": the positions are where dialling
-   straight up lands). Next: anything found in use.
+   straight up lands). 2026-11-28: a review of the code, tests and docs
+   (switching Envelope Mode mid-voice no longer jumps the level; stale
+   docs fixed). Open for 1.0: whether the filter is matched to Move or
+   ships as LiveChopper's stand-in, and whether Undo should keep chop
+   point moves (today it reverts them with the chop or delete before).
+   Next: anything found in use.
 5. **Release v1.0.0**, its notes summing up the module as a whole.
 
 ## Match the drum sampler effects to Move
@@ -70,9 +75,9 @@ Steps 1-3 are done: one knob model for every knob that mirrors Move (SPEC
 stand-in in chop mode (SPEC "Effect"). What they were built from is in
 NOTES "Move's Drum Sampler, measured".
 
-Step 4: tune each stand-in to Move. All nine are now built to Move's
-measurements; Stretch (built 2026-11-17) still needs its acceptance
-("Status").
+Step 4: tune each stand-in to Move. Done 2026-11-18: all nine are built
+to Move's measurements and accepted ("Status"). The filter is still
+LiveChopper's own stand-in (SPEC "Filter").
 
 ### Status
 

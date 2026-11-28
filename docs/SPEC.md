@@ -253,7 +253,9 @@ a Move drum rack preset or one WAV per slice.
   Move first).
   Gated is Move's A-S-R: full level while the pad that started the voice
   is held, then Decay is the release; Hold does nothing. Letting go of the
-  blue pad after a chop keeps the gate open.
+  blue pad after a chop keeps the gate open. Switching to Gate after the
+  pad is let go releases the voice from the level it has; switching back
+  to Trigger mid-release lets the release run on.
 - Fine-tuning: chop points are linked. Moving a slice's start also moves the
   previous slice's end (and vice versa), so slices never gap or overlap.
   Only Pad 1's start and the last pad's end trim the sample. The selected

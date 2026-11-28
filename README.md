@@ -46,7 +46,7 @@ The knobs follow the two banks of Move's own Drum Sampler, so each control is wh
 | 4 | Envelope mode: Trigger (one-shot) / Gate (plays while held) | — |
 | 8 | Gain | Fine adjust |
 
-Envelope, gain, transpose, detune, the effect and the filter apply to all pads. In chop mode Punch plays as Move's does (matched to recordings of Move's own output); the other effects play as simple stand-ins for now. The exported drum rack gets Move's own. Settings can be adjusted per pad after exporting to a native drum preset.
+Envelope, gain, transpose, detune, the effect and the filter apply to all pads. In chop mode the volume envelope and all nine effects approximate Move's own (checked against recordings of Move's output), so a chop sounds as the exported pad will; the filter is LiveChopper's own close stand-in. The exported drum rack gets Move's own. Settings can be adjusted per pad after exporting to a native drum preset.
 
 ## Requirements
 

@@ -589,6 +589,28 @@ int main(void) {
     param(inst, "gate", "0");
     param(inst, "hold_us", "-1");
 
+    /* ---- Envelope Mode switched mid-voice: the level carries on ---- */
+    {
+        live_chopper_t *lc = (live_chopper_t *)inst;
+        param(inst, "attack_us", "100");    /* Hold Inf then sits under the peak (4 / 4.41) */
+        note(inst, 68); render(inst, 2);
+        note_off(inst, 68);
+        float held = env_gain(lc);
+        param(inst, "gate", "1");           /* let go already: release from here, not the peak */
+        CHECK(lc->release_pos == 0 && fabsf(lc->release_gain - held) < 1e-6f,
+              "Trigger -> Gate releases from the level the voice had (%f, was %f)", lc->release_gain, held);
+        render(inst, 1);
+        float releasing = env_gain(lc);
+        param(inst, "gate", "0");           /* back to Trigger mid-release */
+        CHECK(env_gain(lc) == releasing && releasing < 0.5f * held,
+              "Gate -> Trigger mid-release keeps releasing (%f, was %f)", env_gain(lc), releasing);
+        render(inst, 1);
+        CHECK(env_gain(lc) < releasing, "and keeps falling (%f)", env_gain(lc));
+        render(inst, 4);                    /* past the 441-frame release */
+        CHECK(field(inst, F_PLAYING) == -1, "and ends");
+        param(inst, "attack_us", "0");
+    }
+
     /* ---- Resume support: ui_state round-trips, stop silences ---- */
     get(inst, "ui_state", set, sizeof set);
     CHECK(set[0] == 0, "ui_state starts empty");
@@ -952,7 +974,7 @@ int main(void) {
         api->destroy_instance(inst);
     }
 
-    /* ---- Effects: stand-ins for the drum sampler's playback effects ---- */
+    /* ---- Effects: the drum sampler's playback effects, as Move's ---- */
     {
         inst = load("build/t16.wav");          /* frame i = 3i */
         char set[256];
