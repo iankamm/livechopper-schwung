@@ -277,8 +277,13 @@ a Move drum rack preset or one WAV per slice.
   previous one, i.e. it removes a chop point. Deleting Pad 1 trims its audio
   off the start of the sample, so Pad 2 becomes Pad 1. Later pads shift down
   one. Undo restores it; undo covers chops and deletes and
-  keeps the last 32 steps. Shift+Undo redoes what was undone, until a new
-  chop, delete or chop point move.
+  keeps the last 32 steps. Undo only changes which chop points exist:
+  undoing a chop removes its chop point from wherever it is now, undoing a
+  delete puts the point back where it was (for Pad 1, with the trimmed
+  start), and every chop point moved since, and the sample's start and
+  end, stay where they are. Moving a chop point is not undone. If moves
+  have left no room to put a point back, that undo step is skipped.
+  Shift+Undo redoes what was undone, until a new chop or delete.
 - Back opens a menu: Keep for later / Discard and exit / Cancel, with
   Keep for later selected. The title warns "Not exported" if anything
   changed since the last export (chops, deletes, undo, redo, chop points,

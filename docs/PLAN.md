@@ -62,9 +62,9 @@ fix bugs, then release v1.0.0. Point releases in between are fine.
    (NOTES "Every knob follows Move": the positions are where dialling
    straight up lands). 2026-11-28: a review of the code, tests and docs
    (switching Envelope Mode mid-voice no longer jumps the level; stale
-   docs fixed). Open for 1.0: whether Undo should keep chop point moves
-   (today it reverts them with the chop or delete before). Next:
-   anything found in use.
+   docs fixed). Decided 2026-11-28: Undo only changes which chop points
+   exist (SPEC "Delete"); moving a chop point is never undone and no
+   longer clears Redo. Next: anything found in use.
    - 4a. **Match the filter to Move** (decided 2026-11-28): the last part
      of chop mode's sound that is still a stand-in (SPEC "Filter"). The
      per-effect workflow to "matched" ("Method", "When an effect is

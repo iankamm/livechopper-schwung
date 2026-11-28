@@ -1735,10 +1735,9 @@ globalThis.onMidiMessageInternal = function(data) {
     } else if (d1 === CC_DELETE && d2 > 0) {
         deleteSelected();
     } else if (d1 === CC_UNDO && d2 > 0 && shiftHeld) {
-        /* A pending nudge is a new edit, so it clears redo. */
-        var nudged = pendingNudge && pendingNudge.delta !== 0;
+        /* Undo and redo leave chop point moves alone (plugin.c undo_step_t). */
         flushNudge();
-        if (redoDepth > 0 && !nudged) setParamNow("redo", "1");
+        if (redoDepth > 0) setParamNow("redo", "1");
         else announce("Nothing to redo");
     } else if (d1 === CC_UNDO && d2 > 0) {
         flushNudge();

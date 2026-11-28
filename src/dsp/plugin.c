@@ -62,13 +62,16 @@
  * previous one, i.e. it removes a chop point. Deleting Pad 1 instead trims
  * its audio off the start of the sample.
  *
- * Undo: each chop and delete first pushes a snapshot of the slice list onto
- * a fixed stack (no allocation); set_param("undo") pops it. When the stack
- * is full the oldest snapshot is dropped.
+ * Undo: Undo only changes which chop points exist. Each chop and delete
+ * pushes a step onto a fixed stack (no allocation): the chop point it
+ * added or removed, by id. set_param("undo") pops it and removes that
+ * point, or puts it back where it was; every other chop point and the
+ * sample's start and end stay where they have been moved since. When the
+ * stack is full the oldest step is dropped.
  *
- * Redo: undo pushes the slice list it replaces onto a redo stack, and
- * set_param("redo") pops it back (pushing onto the undo stack). Any new
- * chop, delete or marker nudge clears the redo stack.
+ * Redo: undo pushes the step onto a redo stack, and set_param("redo")
+ * does it again (pushing it back onto the undo stack). A new chop or
+ * delete clears the redo stack; moving a chop point doesn't.
  *
  * Gain: one global gain, set_param("gain_db10") in tenths of a dB (-70 to
  * +24 dB, Move's drum sampler range), ramped over a block so changes don't
@@ -356,12 +359,18 @@ typedef struct {
     unsigned conv_seq;  /* nonzero: the converted current file, for request conv_seq */
 } sample_buf_t;
 
-/* Everything a chop changes, so undo can restore it whole. */
+/* An undo step: one chop point added (a chop) or removed (a delete),
+ * known by its id. Undo and redo only add or remove that point; every
+ * other chop point, and the sample's start and end, stay where they are
+ * now, so moving chop points is never undone. */
+enum { STEP_ADDED = 0, STEP_REMOVED = 1 };
 typedef struct {
-    int slice_start[MAX_SLICES];
-    int slice_end[MAX_SLICES];
-    int slice_count;
-} slice_snapshot_t;
+    int kind;           /* STEP_ADDED .. STEP_REMOVED: what the edit did */
+    int id;             /* the chop point */
+    int pos;            /* where it was the last time it was removed */
+    int first;          /* removed by deleting Pad 1: it became the sample's start */
+    int trim;           /* first: the sample's start before that */
+} undo_step_t;
 
 #define UNDO_DEPTH 32
 
@@ -492,6 +501,8 @@ typedef struct {
     /* Slices, in time order. Pad i plays slice i. */
     int slice_start[MAX_SLICES];
     int slice_end[MAX_SLICES];
+    int slice_id[MAX_SLICES]; /* the chop point at each slice's start (slice 0's: none) */
+    int next_id;
     int slice_count;
     int playing_slice;  /* -1 when silent */
     int selected_slice; /* slice being fine-tuned */
@@ -502,9 +513,9 @@ typedef struct {
 
     char ui_state[UI_STATE_MAX_LEN]; /* opaque to the DSP; kept for a resumed UI */
 
-    slice_snapshot_t undo_stack[UNDO_DEPTH];
+    undo_step_t undo_stack[UNDO_DEPTH];
     int undo_depth;
-    slice_snapshot_t redo_stack[UNDO_DEPTH];
+    undo_step_t redo_stack[UNDO_DEPTH];
     int redo_depth;
 
     /* --- handoff between audio thread and worker --- */
@@ -1270,6 +1281,8 @@ static void adopt_incoming(live_chopper_t *inst) {
     inst->selected_slice = 0;
     inst->slice_start[0] = 0;
     inst->slice_end[0] = s->frames;
+    inst->slice_id[0] = 0;
+    inst->next_id = 0;
     inst->slice_count = 1;
     inst->chop_count = 0;
     inst->undo_count = 0;
@@ -1994,31 +2007,130 @@ static void play_slice(live_chopper_t *inst, int idx, int note) {
     inst->playing = 1;
 }
 
-/* Save the slice list onto a stack, dropping the oldest entry when full.
- * Bounded: at worst one shift of the stack. */
-static void push_snapshot(live_chopper_t *inst, slice_snapshot_t *stack, int *depth) {
+/* Push a step onto a stack, dropping the oldest when full. Bounded: at
+ * worst one shift of the stack. */
+static void push_step(undo_step_t *stack, int *depth, const undo_step_t *u) {
     if (*depth == UNDO_DEPTH) {
-        memmove(&stack[0], &stack[1], sizeof(slice_snapshot_t) * (UNDO_DEPTH - 1));
+        memmove(&stack[0], &stack[1], sizeof(undo_step_t) * (UNDO_DEPTH - 1));
         (*depth)--;
     }
-    slice_snapshot_t *u = &stack[(*depth)++];
-    memcpy(u->slice_start, inst->slice_start, sizeof(u->slice_start));
-    memcpy(u->slice_end, inst->slice_end, sizeof(u->slice_end));
-    u->slice_count = inst->slice_count;
+    stack[(*depth)++] = *u;
 }
 
-/* Replace the slice list with a saved one. */
-static void restore_snapshot(live_chopper_t *inst, const slice_snapshot_t *u) {
-    memcpy(inst->slice_start, u->slice_start, sizeof(inst->slice_start));
-    memcpy(inst->slice_end, u->slice_end, sizeof(inst->slice_end));
-    inst->slice_count = u->slice_count;
+/* Record a new chop or delete. A new edit ends the redo chain; moving a
+ * chop point is not an edit here. */
+static void push_undo(live_chopper_t *inst, int kind, int id, int pos, int first, int trim) {
+    undo_step_t u = { kind, id, pos, first, trim };
+    push_step(inst->undo_stack, &inst->undo_depth, &u);
+    inst->redo_depth = 0;
+}
+
+static void clamp_selected(live_chopper_t *inst) {
     if (inst->selected_slice >= inst->slice_count) inst->selected_slice = inst->slice_count - 1;
 }
 
-/* Save the slice list before a new edit. A new edit ends the redo chain. */
-static void push_undo(live_chopper_t *inst) {
-    push_snapshot(inst, inst->undo_stack, &inst->undo_depth);
-    inst->redo_depth = 0;
+/* The slice whose start is chop point id, or -1. */
+static int find_point(const live_chopper_t *inst, int id) {
+    for (int i = 1; i < inst->slice_count; i++) {
+        if (inst->slice_id[i] == id) return i;
+    }
+    return -1;
+}
+
+/* Remove the chop point at the start of slice i (1 or more): slice i
+ * merges into the one before it. Returns where the point was. Bounded: at
+ * most MAX_SLICES moves. */
+static int remove_point(live_chopper_t *inst, int i) {
+    int pos = inst->slice_start[i];
+    inst->slice_end[i - 1] = inst->slice_end[i];
+    for (int k = i; k < inst->slice_count - 1; k++) {
+        inst->slice_start[k] = inst->slice_start[k + 1];
+        inst->slice_end[k] = inst->slice_end[k + 1];
+        inst->slice_id[k] = inst->slice_id[k + 1];
+    }
+    inst->slice_count--;
+    return pos;
+}
+
+/* Remove slice 0: its audio is trimmed off and the chop point after it
+ * becomes the sample's start. Returns the old start. */
+static int remove_first(live_chopper_t *inst) {
+    int trim = inst->slice_start[0];
+    for (int k = 0; k < inst->slice_count - 1; k++) {
+        inst->slice_start[k] = inst->slice_start[k + 1];
+        inst->slice_end[k] = inst->slice_end[k + 1];
+        inst->slice_id[k] = inst->slice_id[k + 1];
+    }
+    inst->slice_id[0] = 0;
+    inst->slice_count--;
+    return trim;
+}
+
+/* Put chop point id back at pos, splitting the slice that holds it. Chop
+ * points moved since may leave pos outside the sample or too near a
+ * neighbour: it is moved in until both slices are MIN_SLICE_FRAMES long.
+ * Returns 0 when there is no room (or no free pad). */
+static int insert_point(live_chopper_t *inst, int pos, int id) {
+    int n = inst->slice_count;
+    if (n >= MAX_SLICES) return 0;
+    if (pos < inst->slice_start[0]) pos = inst->slice_start[0];
+    if (pos >= inst->slice_end[n - 1]) pos = inst->slice_end[n - 1] - 1;
+    int j = 0;
+    while (j < n - 1 && pos >= inst->slice_end[j]) j++;
+    int lo = inst->slice_start[j] + MIN_SLICE_FRAMES, hi = inst->slice_end[j] - MIN_SLICE_FRAMES;
+    if (lo > hi) return 0;
+    if (pos < lo) pos = lo;
+    if (pos > hi) pos = hi;
+    for (int k = n; k > j + 1; k--) {
+        inst->slice_start[k] = inst->slice_start[k - 1];
+        inst->slice_end[k] = inst->slice_end[k - 1];
+        inst->slice_id[k] = inst->slice_id[k - 1];
+    }
+    inst->slice_start[j + 1] = pos;
+    inst->slice_end[j + 1] = inst->slice_end[j];
+    inst->slice_end[j] = pos;
+    inst->slice_id[j + 1] = id;
+    inst->slice_count++;
+    return 1;
+}
+
+/* Put a deleted Pad 1 back: the sample starts at trim again and the
+ * current start becomes chop point id. If Pad 1's start has been moved
+ * down since, trim moves down with it, to keep the new Pad 1 at least
+ * MIN_SLICE_FRAMES long. Returns 0 when there is no room. */
+static int insert_first(live_chopper_t *inst, int trim, int id) {
+    int n = inst->slice_count, s0 = inst->slice_start[0];
+    if (n >= MAX_SLICES || s0 < MIN_SLICE_FRAMES) return 0;
+    if (trim > s0 - MIN_SLICE_FRAMES) trim = s0 - MIN_SLICE_FRAMES;
+    for (int k = n; k > 0; k--) {
+        inst->slice_start[k] = inst->slice_start[k - 1];
+        inst->slice_end[k] = inst->slice_end[k - 1];
+        inst->slice_id[k] = inst->slice_id[k - 1];
+    }
+    inst->slice_start[0] = trim;
+    inst->slice_end[0] = s0;
+    inst->slice_id[0] = 0;
+    inst->slice_id[1] = id;
+    inst->slice_count++;
+    return 1;
+}
+
+/* Do a step's edit again (redo), or take it back (undo). Returns 0 when
+ * it can't be done. Bounded: one search and one shift of the slices. */
+static int apply_step(live_chopper_t *inst, undo_step_t *u, int undo) {
+    int add = (u->kind == STEP_ADDED) != undo;     /* put the point (back) in */
+    if (add) {
+        return u->first ? insert_first(inst, u->trim, u->id) : insert_point(inst, u->pos, u->id);
+    }
+    int i = find_point(inst, u->id);
+    if (i < 1) return 0;
+    if (u->first) {
+        if (i != 1) return 0;
+        u->trim = remove_first(inst);
+    } else {
+        u->pos = remove_point(inst, i);
+    }
+    return 1;
 }
 
 /* After the slice list changes under a playing voice, keep playing in
@@ -2051,15 +2163,18 @@ static void chop_at_playhead(live_chopper_t *inst) {
     if (t - inst->slice_start[p] < MIN_SLICE_FRAMES ||
         inst->slice_end[p] - t < MIN_SLICE_FRAMES) return;
 
-    push_undo(inst);
+    int id = ++inst->next_id;
+    push_undo(inst, STEP_ADDED, id, t, 0, 0);
 
     for (int i = inst->slice_count; i > p + 1; i--) {
         inst->slice_start[i] = inst->slice_start[i - 1];
         inst->slice_end[i] = inst->slice_end[i - 1];
+        inst->slice_id[i] = inst->slice_id[i - 1];
     }
     inst->slice_start[p + 1] = t;
     inst->slice_end[p + 1] = inst->slice_end[p];
     inst->slice_end[p] = t;
+    inst->slice_id[p + 1] = id;
     inst->slice_count++;
     inst->chop_count++;
 
@@ -2071,12 +2186,12 @@ static void chop_at_playhead(live_chopper_t *inst) {
 
 /* Move a slice's start (side 0) or end (side 1) by delta source frames.
  * Interior chop points are shared with the neighbor, so they are clamped
- * to keep both slices at least MIN_SLICE_FRAMES long. */
+ * to keep both slices at least MIN_SLICE_FRAMES long. Undo and redo
+ * leave it alone (undo_step_t). */
 static void nudge_marker(live_chopper_t *inst, int idx, int side, int delta) {
     sample_buf_t *s = inst->current;
     if (!s || idx < 0 || idx >= inst->slice_count || delta == 0) return;
     int last = inst->slice_count - 1;
-    inst->redo_depth = 0; /* a new edit ends the redo chain */
 
     if (side == 0 && idx == 0) {
         int pos = inst->slice_start[0] + delta;
@@ -2163,21 +2278,28 @@ static int render_wave(live_chopper_t *inst, int a, int b, int cols, char *buf, 
     return cols * 2;
 }
 
-/* Restore the slice list from before the last chop. If something is
- * playing, it carries on in whichever restored slice holds the playhead. */
+/* Take back the last chop (remove its chop point) or delete (put the
+ * point back), leaving every chop point moved since where it is. If
+ * something is playing, it carries on in whichever slice holds the
+ * playhead. A step that no longer fits (moved chop points left no room
+ * for it) is dropped. */
 static void undo_last_chop(live_chopper_t *inst) {
     if (inst->undo_depth <= 0) return;
-    push_snapshot(inst, inst->redo_stack, &inst->redo_depth);
-    restore_snapshot(inst, &inst->undo_stack[--inst->undo_depth]);
+    undo_step_t u = inst->undo_stack[--inst->undo_depth];
+    if (!apply_step(inst, &u, 1)) return;
+    push_step(inst->redo_stack, &inst->redo_depth, &u);
+    clamp_selected(inst);
     inst->undo_count++;
     relocate_playhead(inst);
 }
 
-/* Put back the slice list the last undo replaced. */
+/* Do the last undone chop or delete again. */
 static void redo_last_undo(live_chopper_t *inst) {
     if (inst->redo_depth <= 0) return;
-    push_snapshot(inst, inst->undo_stack, &inst->undo_depth);
-    restore_snapshot(inst, &inst->redo_stack[--inst->redo_depth]);
+    undo_step_t u = inst->redo_stack[--inst->redo_depth];
+    if (!apply_step(inst, &u, 0)) return;
+    push_step(inst->undo_stack, &inst->undo_depth, &u);
+    clamp_selected(inst);
     inst->redo_count++;
     relocate_playhead(inst);
 }
@@ -2187,14 +2309,13 @@ static void redo_last_undo(live_chopper_t *inst) {
  * the start and Pad 2 becomes Pad 1. Later slices move down one pad. */
 static void delete_slice(live_chopper_t *inst, int idx) {
     if (!inst->current || inst->slice_count < 2 || idx < 0 || idx >= inst->slice_count) return;
-    push_undo(inst);
-
-    if (idx > 0) inst->slice_end[idx - 1] = inst->slice_end[idx];
-    for (int i = idx; i < inst->slice_count - 1; i++) {
-        inst->slice_start[i] = inst->slice_start[i + 1];
-        inst->slice_end[i] = inst->slice_end[i + 1];
+    if (idx > 0) {
+        push_undo(inst, STEP_REMOVED, inst->slice_id[idx], inst->slice_start[idx], 0, 0);
+        remove_point(inst, idx);
+    } else {
+        push_undo(inst, STEP_REMOVED, inst->slice_id[1], inst->slice_start[1], 1, inst->slice_start[0]);
+        remove_first(inst);
     }
-    inst->slice_count--;
     inst->delete_count++;
     inst->selected_slice = idx == 0 ? 0 : idx - 1;
     relocate_playhead(inst);

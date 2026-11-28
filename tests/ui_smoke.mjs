@@ -564,6 +564,11 @@ check(lit(UNDO), 'Shift released: Undo lit again for undo');
 mark = sets.length;
 midi(0xB0, 56, 127); tick(1);
 check(sets.slice(mark).includes('undo=1'), 'Undo without Shift still undoes');
+dsp.redoDepth = 1; tick(1);
+mark = sets.length;
+jog(2); midi(0xB0, 49, 127); midi(0xB0, 56, 127); tick(1); midi(0xB0, 49, 0); tick(1);
+check(sets.slice(mark).some(s => s.startsWith('nudge=')) && sets.slice(mark).includes('redo=1'),
+      'a chop point move just before Shift+Undo still redoes: ' + JSON.stringify(sets.slice(mark)));
 
 // ---- Mute does nothing: Envelope Mode (Filter & Setup Knob 4) sets the gate ----
 check(!lit(MUTE), 'Mute dark');

@@ -448,11 +448,16 @@ int main(void) {
     CHECK(field(inst, F_REDO_DEPTH) == 0, "redo stack used up");
     param(inst, "undo", "1");
     CHECK(strcmp(slices(inst), "2:0-1280,1280-44100") == 0, "undo after redo %s", slices(inst));
-    param(inst, "nudge", "1 1 -10");
-    CHECK(field(inst, F_REDO_DEPTH) == 0, "a nudge clears redo");
+    param(inst, "nudge", "1 0 100");                       /* move the chop point: not an edit for undo */
+    CHECK(strcmp(slices(inst), "2:0-1380,1380-44100") == 0, "nudged %s", slices(inst));
+    CHECK(field(inst, F_REDO_DEPTH) == 1, "a nudge keeps redo");
+    param(inst, "undo", "1");
+    CHECK(strcmp(slices(inst), "1:0-44100") == 0, "undo removes the moved chop point %s", slices(inst));
+    param(inst, "redo", "1");
+    CHECK(strcmp(slices(inst), "2:0-1380,1380-44100") == 0, "redo puts it back where it was moved %s", slices(inst));
     param(inst, "undo", "1");                              /* back to 1:0-44100 */
     param(inst, "delete", "0");                            /* nothing to delete: no new edit */
-    CHECK(field(inst, F_REDO_DEPTH) == 1, "a refused delete keeps redo");
+    CHECK(field(inst, F_REDO_DEPTH) == 2, "a refused delete keeps redo");
     note(inst, 68); render(inst, 10); note(inst, 69);
     CHECK(field(inst, F_REDO_DEPTH) == 0, "a chop clears redo");
     param(inst, "delete", "1");
@@ -480,6 +485,49 @@ int main(void) {
     CHECK(strcmp(slices(inst), "2:0-64,64-44100") == 0, "can't push start past end %s", slices(inst));
     param(inst, "nudge", "1 1 -100");
     CHECK(strcmp(slices(inst), "2:0-64,64-44000") == 0, "trim last end %s", slices(inst));
+
+    /* ---- Undo only adds or removes chop points: moves stay ---- */
+    {
+        void *keep = inst;                     /* the tests after this go on with it */
+        inst = load("build/t16.wav");
+        note(inst, 68); render(inst, 10); note(inst, 69);      /* 0-1280 | 1280-end */
+        render(inst, 10); note(inst, 70);                      /* ... 1280-2560 | 2560-end */
+        until_silent(inst);
+        param(inst, "nudge", "1 0 100");                       /* chop point 1 to 1380 */
+        param(inst, "nudge", "2 1 -100");                      /* the sample's end to 44000 */
+        param(inst, "nudge", "0 0 10");                        /* its start to 10 */
+        CHECK(strcmp(slices(inst), "3:10-1380,1380-2560,2560-44000") == 0, "moved %s", slices(inst));
+        param(inst, "undo", "1");
+        CHECK(strcmp(slices(inst), "2:10-1380,1380-44000") == 0, "undo removes the last chop, keeping the moves %s", slices(inst));
+        param(inst, "undo", "1");
+        CHECK(strcmp(slices(inst), "1:10-44000") == 0, "and the moved one before it %s", slices(inst));
+        param(inst, "redo", "1"); param(inst, "redo", "1");
+        CHECK(strcmp(slices(inst), "3:10-1380,1380-2560,2560-44000") == 0, "redo puts both back %s", slices(inst));
+        param(inst, "delete", "1");                            /* removes the point at 1380 */
+        param(inst, "nudge", "1 0 -60");                       /* the point at 2560 to 2500 */
+        CHECK(strcmp(slices(inst), "2:10-2500,2500-44000") == 0, "deleted and moved %s", slices(inst));
+        param(inst, "undo", "1");
+        CHECK(strcmp(slices(inst), "3:10-1380,1380-2500,2500-44000") == 0, "undo delete puts the point back, keeping the move %s", slices(inst));
+        param(inst, "delete", "0");                            /* trims 10-1380 off the start */
+        param(inst, "nudge", "0 0 20");                        /* the new start to 1400 */
+        param(inst, "undo", "1");
+        CHECK(strcmp(slices(inst), "3:10-1400,1400-2500,2500-44000") == 0, "undo Pad 1 delete: trim back, the moved start a chop point %s", slices(inst));
+        param(inst, "redo", "1");
+        CHECK(strcmp(slices(inst), "2:1400-2500,2500-44000") == 0, "redo Pad 1 delete trims from where it is %s", slices(inst));
+        param(inst, "undo", "1");
+        param(inst, "delete", "1");                            /* the point at 1400 */
+        param(inst, "nudge", "0 0 2390");                      /* Pad 1 now 2400-2500: no room for 1400 */
+        CHECK(strcmp(slices(inst), "2:2400-2500,2500-44000") == 0, "squeezed %s", slices(inst));
+        int depth = field(inst, F_UNDO_DEPTH);
+        param(inst, "undo", "1");
+        CHECK(strcmp(slices(inst), "2:2400-2500,2500-44000") == 0 && field(inst, F_UNDO_DEPTH) == depth - 1,
+              "an undo with no room left is dropped %s", slices(inst));
+        param(inst, "nudge", "0 0 -2400");
+        param(inst, "undo", "1");                              /* the step under it: the chop now at 2500 */
+        CHECK(strcmp(slices(inst), "1:0-44000") == 0, "the step under it still applies %s", slices(inst));
+        api->destroy_instance(inst);
+        inst = keep;
+    }
 
     /* ---- Transpose +12 plays at double speed ---- */
     /* (on Pad 2, slice 64-44000: Pad 1's 64 frames lie inside Move's end fade) */
