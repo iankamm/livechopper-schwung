@@ -12,7 +12,7 @@ step 4). Run with build/.venv/bin/python (tools/fxlab/setup_env.sh).
     fxlab.py refs-check [tests/move_refs]
     fxlab.py accept-set <effect> --seed N [--pads 8] [--spec <spec.json>]
     fxlab.py make-set <spec.json> <outdir> [--install root@move.local]
-    fxlab.py device-check <outdir>... [--host root@move.local]
+    fxlab.py device-check <outdir>... [--host HOST] (default $MOVE_HOST, else root@move.local)
     fxlab.py ab make  <outdir> <preview outdir> [--seed N]
     fxlab.py ab score <preview outdir>/ab <answers> [--accept N,N,...]
 
@@ -2064,7 +2064,7 @@ def main():
     s = sub.add_parser("make-set"); s.add_argument("spec"); s.add_argument("outdir")
     s.add_argument("--install", metavar="HOST", help="also put it on the Move, e.g. root@move.local")
     s = sub.add_parser("device-check"); s.add_argument("outdir", nargs="+")
-    s.add_argument("--host", default="root@move.local")
+    s.add_argument("--host", default=os.environ.get("MOVE_HOST", "root@move.local"))
     s = sub.add_parser("ab", usage="fxlab.py ab make <outdir> <preview outdir> [--seed N]\n"
                        "       fxlab.py ab score <ab dir> <answers> [--accept N,N,...]")
     s.add_argument("step", choices=["make", "score"]); s.add_argument("args", nargs=2)
