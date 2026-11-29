@@ -1777,7 +1777,93 @@ def cmd_accept_stretch(seed, spec_path=None):
         print("\nspec: %s (fxlab.py make-set %s <outdir>)" % (spec_path, spec_path))
 
 
+# accept-set Filter: the filter as fitted to Sets 57-58 (NOTES "Filter"), on
+# whole sounds. The four types in turn; Frequency, Resonance (Peak Gain on
+# Peak) drawn on dialable knob positions. The cutoff stays under 16 kHz,
+# where Sets 57-58 measured (Move's clamp near Nyquist is unmeasured), and
+# Low-Pass at 22 kHz would be no filter. Every drawn pad plays at Gain
+# -12.0 dB (Filter & Setup Knob 8), so a resonant peak or a Peak boost on
+# noise or the sweep stays under the capture's knee; a pad that would still
+# cross it is drawn again. Pad 1 is dry at 0 dB, the level reference.
+FILTER_ACCEPT_TYPES = [("Lowpass", "Low-Pass 24"), ("Lowpass 12dB", "Low-Pass 12"),
+                       ("Highpass", "High-Pass 24"), ("Peak", "Peak")]
+FILTER_ACCEPT_SOUNDS = ["noise_white", "sweep", "sine_441", "drum_synth"]
+FILTER_ACCEPT_MAX_HZ = 16000.0
+FILTER_ACCEPT_GAIN = 0.25118864     # -12.0 dB
+
+
+def filter_draw(rng, k, sound):
+    """Drawn pad k: type, Frequency and Resonance or Peak Gain; or None.
+    The type turns one ahead every four pads, so each meets every sound."""
+    ftype, label = FILTER_ACCEPT_TYPES[(k + k // 4) % len(FILTER_ACCEPT_TYPES)]
+    second = "peak" if ftype == "Peak" else "resonance"
+    u = rng.random()
+    if ftype == "Peak":                 # every other Peak pad a cut (the knob's lower half)
+        u = 0.5 * u + (0.0 if (k // 3) % 2 else 0.5)
+    out = json.loads(subprocess.check_output(
+        ["node", os.path.join(REPO, "tools", "fxlab", "knob_readout.mjs"),
+         json.dumps([["frequency", rng.random()], [second, u]])]))
+    hz, v = out[0][1], out[1][1]
+    if hz > FILTER_ACCEPT_MAX_HZ:
+        return None
+    p = {"Voice_Filter_Type": ftype, "Voice_Filter_Frequency": hz, "Voice_Gain": FILTER_ACCEPT_GAIN}
+    if ftype == "Peak":
+        if abs(v) < 1e-6:
+            return None                 # 0 dB: no filter at all
+        p["Voice_Filter_PeakGain"] = 10 ** (v / 20)
+        text = "%s, Frequency %s, Peak Gain %s" % (label, out[0][0], out[1][0])
+    else:
+        p["Voice_Filter_Resonance"] = v
+        text = "%s, Frequency %s, Resonance %s" % (label, out[0][0], out[1][0])
+    pad = {"sample": sound + ".wav", "params": p}
+    if accept_clips(pad):
+        return None
+    return pad, text + ", Gain -12.0 dB"
+
+
+def cmd_accept_filter(seed, spec_path=None):
+    rng = random.Random(seed)
+    sounds = FILTER_ACCEPT_SOUNDS
+    drawn = []
+    for k in range(SET_PADS - 2):
+        while True:
+            got = filter_draw(rng, k, sounds[k % len(sounds)])
+            if got:
+                break
+        drawn.append(got)
+    beats = accept_spacing_beats(sounds)
+    print("Acceptance Set for the filter, seed %d (docs/PLAN.md step 4a, \"When an effect is done\")." % seed)
+    print("Every pad: Attack at its minimum, Hold Inf, no effect (Stretch 1.00), Transpose 0, Full Velocity.")
+    print("Play the pads in order about %g s apart, then split and run fxlab.py check." % (beats / 2))
+    print("The preview in LiveChopper: before every value, spin that knob to its bottom end, then click")
+    print("up to the readout (no Shift). Gain is Filter & Setup Knob 8.\n")
+    print("| Pad | Sound | Settings |")
+    print("|---|---|---|")
+    print("| 1 | sine_441 | dry: Low-Pass 24 at 22.0 kHz, Gain 0.0 dB |")
+    for k, (pad, text) in enumerate(drawn):
+        print("| %d | %s | %s |" % (k + 2, pad["sample"][:-4], text))
+    print("| 16 | %s | a copy of pad 2 (Move's repeatability) |" % drawn[0][0]["sample"][:-4])
+    if spec_path:
+        pads = [{"sample": "sine_441.wav"}] + [p for p, _ in drawn]
+        pads.append(json.loads(json.dumps(pads[1])))
+        spec = {"name": "Filter acceptance %d" % seed,
+                "about": "fxlab.py accept-set Filter --seed %d (PLAN \"When an effect is done\"): drawn, not "
+                         "tuned against. The four types in turn, Frequency up to 16 kHz, Resonance or Peak "
+                         "Gain on dialable positions, Gain -12 dB; pad 1 dry." % seed,
+                "tempo": 120, "spacing_beats": beats,
+                "defaults": {"Voice_Envelope_Attack": ACCEPT_ATTACK, "Voice_Envelope_Hold": 60.0,
+                             "Voice_Envelope_Decay": 60.0, "Voice_Envelope_Mode": "A-H-D",
+                             "Effect_Type": "Stretch", "Effect_StretchFactor": 1.0},
+                "pads": pads}
+        build_set(spec)                 # refuses what Move wouldn't take
+        with open(spec_path, "w") as f:
+            json.dump(spec, f, indent=1)
+        print("\nspec: %s (fxlab.py make-set %s <outdir>)" % (spec_path, spec_path))
+
+
 def cmd_accept_set(effect, seed, pads, spec_path=None):
+    if effect.lower() == "filter":
+        return cmd_accept_filter(seed, spec_path)
     if effect.lower() == "transpose":
         return cmd_accept_transpose(seed, spec_path)
     if effect.lower() == "loop":

@@ -80,7 +80,8 @@ fix bugs, then release v1.0.0. Point releases in between are fine.
      `device-check` and the listening A/B. 2026-11-28: Sets 57 and 58
      recorded and fitted, and the filter built to them (NOTES "Filter":
      renders within 0.08 LSB of Move's takes). Next: `accept-set
-     Filter`.
+     Filter`. Accepted on Set 59 (seed 1125, "Status"); next the preview,
+     `device-check` and the A/B.
 5. **Release v1.0.0**, its notes summing up the module as a whole.
 
 ## Match the drum sampler effects to Move
@@ -200,6 +201,16 @@ LiveChopper's own stand-in (SPEC "Filter").
   for bit) and listening A/B (no difference heard on any of 16 pairs).
   8-Bit's rate follows the pitch, its Decay doesn't (Set 49); Stretch
   and Loop under Transpose go in their own Sets.
+- Filter: fitted on Sets 57 and 58 (2026-11-28, NOTES "Filter"), built
+  in b6da657. Acceptance Set 59 drawn with `accept-set Filter` (the four
+  types in turn, each meeting noise_white, sweep, sine_441 and drum_synth;
+  Frequency up to 16 kHz, Resonance or Peak Gain on dialable positions,
+  every other Peak pad a cut; Gain -12 dB), seed 1125,
+  `tools/fxlab/sets/set59_filter_accept.json`. Recorded 2026-11-28:
+  `check` 15 of 16, pad 4's pitch waived (High-Pass 24 at 1.53 kHz leaves
+  the 441 Hz sine ~45 dB down, too little to track; its level and
+  residual match); refs in `tests/move_refs/filter/`. Next: the Skipback
+  preview, `device-check` and the listening A/B.
 
 ### What Live's manual says
 

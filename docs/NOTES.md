@@ -1572,3 +1572,13 @@ now match Move's takes within 0.08 LSB rms on every click pad (the
 how Move's cutoff moves while a knob turns (ours glides ~10 ms in
 octaves); where Move clamps the cutoff near Nyquist (ours at 0.45 of the
 rate).
+
+Acceptance (Set 59, `accept-set Filter --seed 1125`, recorded
+2026-11-28): 15 of 16 pass `check`, the bands within 0.04/0.15 dB rms/max
+on every pad; pad 4 (sine_441 through High-Pass 24 at 1.53 kHz, 27 %)
+fails pitch only because the sine is ~45 dB down, too little to track
+(level 0.01 dB, residual 0.2 LSB), waived. Residuals 0.4-1.8 LSB on most
+pads; the largest, pad 3 (the sweep through Low-Pass 12 at 55 Hz, 80 %,
+peaking at 25049 near the capture's knee) is 43 dB below the sound and
+pad 14 (noise, Peak +8.4 dB at 12.1 kHz) 49 dB. Our cutoff is the knob's
+value in tenths of a Hz (pad 3: 55.0 against Move's 54.953 Hz).
