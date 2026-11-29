@@ -213,11 +213,11 @@ def sound_start(v, on):
     return on
 
 
-def onsets(v):
+def onsets(v, gap_s=ONSET_GAP_S):
     loud = np.flatnonzero(np.abs(v) > ONSET_LEVEL)
     out, last = [], -10 ** 9
     for i in loud:
-        if i - last > ONSET_GAP_S * RATE:
+        if i - last > gap_s * RATE:
             out.append(int(i))
         last = i
     return out
@@ -238,7 +238,7 @@ def like_pads(spec):
     return pads, {"dir": os.path.abspath(folder), "pieces": names}
 
 
-def cmd_split(take, song_path, outdir, like=None):
+def cmd_split(take, song_path, outdir, like=None, gap_s=ONSET_GAP_S):
     os.makedirs(outdir, exist_ok=True)
     v = read_mono(take)
     if like:
@@ -253,7 +253,7 @@ def cmd_split(take, song_path, outdir, like=None):
         if not os.path.exists(os.path.join(WAVS, name)):
             print("  skipping pad %d: %s isn't a test sound" % (note, name))
     pads = [pd for pd in pads if os.path.exists(os.path.join(WAVS, pd[1]))]
-    ons = onsets(v)
+    ons = onsets(v, gap_s)
     if song_path and not like:
         # A generated Set's clip places every pad, even when the count
         # matches: a sound whose start is under the onset level shows only
@@ -2132,6 +2132,9 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("split"); s.add_argument("take"); s.add_argument("rest", nargs="+", metavar="[song] outdir")
     s.add_argument("--like", help="<outdir>:NN,NN,...: pads copied from an existing split Set, for a preview take")
+    s.add_argument("--gap", type=float, default=ONSET_GAP_S,
+                   help="seconds under the onset level that end a piece (default %(default)s); longer for a "
+                        "preview take whose sound fades in, e.g. a sweep through a high-pass")
     s = sub.add_parser("render"); s.add_argument("outdir")
     s = sub.add_parser("compare"); s.add_argument("outdir"); s.add_argument("--gain", type=float)
     s = sub.add_parser("all"); s.add_argument("take"); s.add_argument("song"); s.add_argument("outdir")
@@ -2159,9 +2162,9 @@ def main():
     a = ap.parse_args()
     if a.cmd == "split":
         if a.like and len(a.rest) == 1:
-            cmd_split(a.take, None, a.rest[0], like=a.like)
+            cmd_split(a.take, None, a.rest[0], like=a.like, gap_s=a.gap)
         elif not a.like and len(a.rest) == 2:
-            cmd_split(a.take, a.rest[0], a.rest[1])
+            cmd_split(a.take, a.rest[0], a.rest[1], gap_s=a.gap)
         else:
             sys.exit("split: <take> <song> <outdir>, or <take> --like <outdir>:NN,... <outdir>")
     if a.cmd == "all":

@@ -1582,3 +1582,13 @@ pads; the largest, pad 3 (the sweep through Low-Pass 12 at 55 Hz, 80 %,
 peaking at 25049 near the capture's knee) is 43 dB below the sound and
 pad 14 (noise, Peak +8.4 dB at 12.1 kHz) 49 dB. Our cutoff is the knob's
 value in tenths of a Hz (pad 3: 55.0 against Move's 54.953 Hz).
+
+Preview (2026-11-28, `.claude/recordings/preview11/`): Set 59's 15
+filtered and dry pads played in LiveChopper in 4 Skipback takes, one a
+sound, joined with take 1's dry hit first: every hit equals the render
+within 0.38 LSB rms (the capture's floor), and Set 59 against it gives
+the acceptance's result. `split --gap 1` for the sweep take: through
+High-Pass 24 at 82 Hz the sweep's start sits under the onset level for
+0.42 s after its first click, which the default 0.25 s split in two.
+`device-check` on Sets 57-59: 48 pads, 47 bit for bit, one within 1 LSB
+on 6 frames. Listening A/B: no difference heard on any of 15 pairs.
