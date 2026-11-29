@@ -1,5 +1,7 @@
 # LiveChopper for Schwung
 
+![LiveChopper chopping a sample across the Move's pads](docs/images/demo.gif)
+
 Chop a sample across your Ableton Move's pads by ear while it plays.
 Inspired by the sample chopping workflow from the SP-404, MPC Sample, and
 Ableton Live's Simpler and Drum Sampler instruments. Fine-tune the chops, shape them with the drum
