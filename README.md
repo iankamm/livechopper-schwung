@@ -52,7 +52,7 @@ Envelope, gain, transpose, detune, the effect and the filter apply to all pads. 
 
 [Schwung](https://github.com/charlesvestal/schwung) 1.7.3 or later installed on your Ableton Move.
 
-LiveChopper 0.7.0 has been tested on a Move running Schwung 1.9.2, the
+LiveChopper 1.0.0 has been tested on a Move running Schwung 1.9.4, the
 newest release at the time, with no problems found. CI runs the host tests
 against both 1.7.3 and the newest Schwung release.
 
