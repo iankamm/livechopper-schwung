@@ -77,7 +77,10 @@ fix bugs, then release v1.0.0. Point releases in between are fine.
      fit, an acceptance Set (`accept-set Filter`, to be written: Type,
      Frequency, Resonance and Peak Gain drawn on dialable positions, on
      noise_white, sweep, sine_441 and drum_synth), preview checks,
-     `device-check` and the listening A/B.
+     `device-check` and the listening A/B. 2026-11-28: Sets 57 and 58
+     recorded and fitted, and the filter built to them (NOTES "Filter":
+     renders within 0.08 LSB of Move's takes). Next: `accept-set
+     Filter`.
 5. **Release v1.0.0**, its notes summing up the module as a whole.
 
 ## Match the drum sampler effects to Move
@@ -404,7 +407,7 @@ reference.
 | 8-Bit | Set 49 (NOTES "8-Bit"); acceptance: sweep, noise_white, sine_441_quiet, position_ramp (not click_train: Move's hold drifts) | Set 49 |
 | Stretch | click_train, position_ramp, sine_441 | Factor 2, 20; Grain 5 ms, 100 ms, 300 ms |
 | Loop | Set 52 (NOTES "Stretch and Loop on Move"); acceptance: position_ramp, sine_441, click_train, a finite Hold or a gate | Set 52 |
-| Filter | Set 57 (silence_click impulse responses, drum_synth, sine_441_quiet); acceptance: noise_white, sweep, sine_441, drum_synth | Set 57 |
+| Filter | Sets 57, 58 (silence_click impulse responses over Type, Resonance and Peak Gain; drum_synth, sine_441_quiet); acceptance: noise_white, sweep, sine_441, drum_synth | Sets 57, 58 (NOTES "Filter") |
 | Transpose +12 | sine_441, position_ramp | 8-Bit 1 kHz, Stretch 2 / 100 ms, Loop 100 ms: whether they follow the pitch (the envelope and the other effects: Set 47) |
 
 ### Open

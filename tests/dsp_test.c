@@ -1700,6 +1700,29 @@ int main(void) {
         db = filter_db("build/f1kq.wav", FILTER_LP12, 10000, 900, 0);
         CHECK(db >= 12, "resonance 0.9 peaks at the cutoff (%.1f dB)", db);
 
+        /* Move's filter (Sets 57-58), at the cutoff: Resonance 0 is
+         * critically damped, -6 dB a stage; the resonance's Q is
+         * 0.5 + 2 r / (1 - r); a 24 dB type's second stage is damped
+         * 1 + k / 2; Peak is a Q 0.6 bell, wider for a boost than a cut
+         * an octave off. Values from the bilinear model. */
+        write_tone("build/f1kqq.wav", 88200, 1000, 0.02);   /* room for +25 dB */
+        write_tone("build/f2kq.wav", 88200, 2000, 0.1);
+        struct { const char *path; int type, hz10, res, pk; double want; const char *what; } mv[] = {
+            { "build/f1k.wav",   FILTER_LP12, 10000,   0,    0,  -6.02, "LP12, Resonance 0" },
+            { "build/f1k.wav",   FILTER_LP24, 10000,   0,    0, -12.04, "LP24, Resonance 0" },
+            { "build/f1k.wav",   FILTER_HP24, 10000,   0,    0, -12.04, "HP24, Resonance 0" },
+            { "build/f1kq.wav",  FILTER_LP12, 10000, 500,    0,   7.96, "LP12, Resonance 0.5 (Q 2.5)" },
+            { "build/f1kqq.wav", FILTER_LP24, 10000, 900,    0,  25.11, "LP24, Resonance 0.9" },
+            { "build/f1kqq.wav", FILTER_HP24, 10000, 900,    0,  25.11, "HP24, Resonance 0.9" },
+            { "build/f2kq.wav",  FILTER_PEAK, 10000,   0,  120,   9.61, "Peak +12 dB, an octave up" },
+            { "build/f2kq.wav",  FILTER_PEAK, 10000,   0, -120,  -3.13, "Peak -12 dB, an octave up" },
+        };
+        for (int i = 0; i < (int)(sizeof mv / sizeof mv[0]); i++) {
+            db = filter_db(mv[i].path, mv[i].type, mv[i].hz10, mv[i].res, mv[i].pk);
+            CHECK(fabs(db - mv[i].want) <= 0.1, "Move's filter: %s at 1 kHz, %.2f dB (want %.2f)",
+                  mv[i].what, db, mv[i].want);
+        }
+
         /* Crush, then filter: a low-pass smooths the crushed steps. */
         write_tone("build/f200.wav", 88200, 200, 0.5);
         inst = load("build/f200.wav");

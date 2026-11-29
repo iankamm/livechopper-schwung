@@ -232,11 +232,13 @@ a Move drum rack preset or one WAV per slice.
   is Move's "no filter". Frequency (Knob 1): 30 Hz to 22 kHz (default),
   log. Knob 2: Resonance, 0-90% (Move's 0-0.9), linear; on Peak it is Peak
   Gain instead, -12 to +12 dB, linear in dB, and the two are kept
-  separately. All three on the knob model. Chop mode plays a stand-in
+  separately. All three on the knob model. Chop mode plays Move's filter
   after the effect (sample -> effect -> filter -> envelope, drumCell's
-  order): a state-variable filter, two stages for the 24 dB types, a
-  fixed-width bell for Peak (which ignores the resonance), with the cutoff
-  gliding over ~10 ms. A low-pass type fully
+  order; NOTES "Filter"): a state-variable filter at the cutoff, one stage
+  for Low-Pass 12 and two for the 24 dB types (the second damped
+  1 + k / 2), Resonance setting Q = 0.5 + 2 r / (1 - r); Peak a Q 0.6
+  bell whose gain at the cutoff is the Peak Gain (it ignores the
+  resonance); the cutoff glides over ~10 ms. A low-pass type fully
   open is skipped, so the default plays exactly as no filter. The waveform
   is drawn unfiltered.
 - Choke: all pads choke each other by default, in chop mode and in the exported

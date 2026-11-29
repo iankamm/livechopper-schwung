@@ -1,0 +1,30 @@
+{
+ "name": "Set 58 Filter Res",
+ "about": "The filter's second scouting Set (PLAN 4a). Set 57 showed Move's filter is a bilinear state-variable filter at the set cutoff, a stage of damping k (a 24 dB type adds one of 1 + k/2), and Peak a bell of fixed damping whose gain at the cutoff is Peak Gain; it left two things open. How Resonance sets k (Set 57 has 0, 45 % and 90 % only): pads 2-10 are Low-Pass 12 at 1 kHz (one stage, the cleanest read of k) at Resonance 10, 20, 30, 40, 50, 60, 70, 80 and 85 %. Peak at other gains, cuts above all (Set 57 has +12 dB only): pads 11-13 Peak at 1 kHz at -12, -6 and +6 dB; pad 14 +12 dB at 100 Hz and pad 15 -12 dB at 10 kHz (does the bell keep its shape across the range?); pad 16 Peak at 0 dB (transparent?). Pad 1 is dry (sine_441, Low-Pass 24 open), the level reference. Clicks at Gain -12 dB as in Set 57. Attack minimum, Hold Inf; 3 s apart.",
+ "tempo": 120,
+ "spacing_beats": 6,
+ "defaults": {"Voice_Envelope_Attack": 0.0001, "Voice_Envelope_Hold": 60.0, "Voice_Envelope_Decay": 60.0,
+              "Voice_Envelope_Mode": "A-H-D", "Effect_Type": "Stretch", "Effect_StretchFactor": 1.0,
+              "Voice_Filter_Type": "Lowpass 12dB", "Voice_Filter_Frequency": 1000.0, "Voice_Filter_Resonance": 0.0,
+              "Voice_Gain": 0.25118864},
+ "pads": [
+  {"sample": "sine_441.wav", "params": {"Voice_Filter_Type": "Lowpass", "Voice_Filter_Frequency": 22000.0, "Voice_Gain": 1.0}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.1}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.2}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.3}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.4}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.5}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.6}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.7}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.8}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Resonance": 0.85}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 0.25118864}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 0.50118723}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 1.9952623}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 3.9810717,
+                                             "Voice_Filter_Frequency": 100.0}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 0.25118864,
+                                             "Voice_Filter_Frequency": 10000.0}},
+  {"sample": "silence_click.wav", "params": {"Voice_Filter_Type": "Peak", "Voice_Filter_PeakGain": 1.0}}
+ ]
+}

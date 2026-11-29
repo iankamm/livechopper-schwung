@@ -156,9 +156,10 @@
  * High-Pass 24, Peak; "filter_hz10" the cutoff in tenths of a Hz (30 Hz to
  * 22 kHz), "filter_res" the resonance in thousandths (0-900, Move's 0-0.9)
  * and "filter_peak_db10" the Peak type's gain in tenths of a dB (+-12 dB).
- * Playback runs each voice through a stand-in after the crush: a TPT
- * state-variable filter (Simper's SVF), two stages for the 24 dB types, and
- * a bell of fixed width for Peak, which ignores the resonance. The cutoff
+ * Playback runs each voice through Move's filter after the crush (Sets
+ * 57-58): a TPT state-variable filter (Simper's SVF, bilinear) at the set
+ * cutoff; the 24 dB types add a second stage, and Peak is a bell of fixed
+ * width that ignores the resonance. The cutoff
  * glides (~10 ms, in octaves) and the coefficients are recomputed every
  * FILTER_COEF_FRAMES. A low-pass type fully open (22 kHz, Move's default)
  * skips the filter, so playback is bit-identical to no filter at all.
@@ -328,9 +329,7 @@ enum { FILTER_LP12 = 0, FILTER_LP24 = 1, FILTER_HP24 = 2, FILTER_PEAK = 3 };
 #define FILTER_COEF_FRAMES 16       /* coefficients recomputed this often */
 #define FILTER_GLIDE 0.0356f        /* per update: ~10 ms one-pole glide */
 #define FILTER_NYQUIST_FRAC 0.45f   /* cutoff clamp, as a fraction of the rate */
-#define FILTER_K_OPEN 1.41421356f   /* Butterworth: no resonance */
-#define FILTER_K_MAX_RES 0.1f       /* at resonance 0.9: strong, never oscillates */
-#define FILTER_PEAK_Q 1.0f          /* bell width, about 1.4 octaves */
+#define FILTER_PEAK_K (5.0f / 3.0f) /* Peak's bell: Q 0.6 at any gain (Move's, Sets 57-58) */
 
 /* convert_channels modes, and convert_result status */
 enum { CONV_MONO_MIX = 0, CONV_LEFT = 1, CONV_RIGHT = 2 };
@@ -493,7 +492,7 @@ typedef struct {
     int filter_res;                             /* thousandths, 0 to FILTER_RES_MAX */
     int filter_peak_db10;                       /* Peak gain, tenths of a dB */
     float filter_k;                             /* SVF damping from the resonance */
-    float filter_peak_a;                        /* bell amplitude, 10^(dB/40) */
+    float filter_peak_g;                        /* Peak's gain at the cutoff, 10^(dB/20) */
     float filter_oct_target;                    /* log2 of the cutoff in Hz */
     float filter_oct;                           /* glides to filter_oct_target */
     filter_coef_t filter_coef;
@@ -1704,16 +1703,17 @@ static void set_filter_hz10(live_chopper_t *inst, int hz10) {
     inst->filter_oct_target = log2f(inst->filter_hz10 / 10.0f);
 }
 
-/* Resonance 0 is a flat Butterworth (k = sqrt 2); 0.9 brings k down to
- * FILTER_K_MAX_RES, exponentially, so the peak grows evenly. */
+/* Move's resonance (Sets 57-58): Q = 0.5 + 2 r / (1 - r) for r = 0 to 0.9,
+ * so Resonance 0 is critically damped (Q 0.5) and 0.9 is Q 18.5. */
 static void set_filter_res(live_chopper_t *inst, int res) {
     inst->filter_res = clamp_int(res, 0, FILTER_RES_MAX);
-    inst->filter_k = FILTER_K_OPEN * powf(FILTER_K_MAX_RES / FILTER_K_OPEN, inst->filter_res / (float)FILTER_RES_MAX);
+    float r = inst->filter_res / 1000.0f;
+    inst->filter_k = 1.0f / (0.5f + 2.0f * r / (1.0f - r));
 }
 
 static void set_filter_peak(live_chopper_t *inst, int db10) {
     inst->filter_peak_db10 = clamp_int(db10, -FILTER_PEAK_DB10_MAX, FILTER_PEAK_DB10_MAX);
-    inst->filter_peak_a = powf(10.0f, inst->filter_peak_db10 / 400.0f);
+    inst->filter_peak_g = powf(10.0f, inst->filter_peak_db10 / 200.0f);
 }
 
 /* One SVF stage's coefficients for a given g = tan(pi * fc / rate). */
@@ -1727,7 +1727,9 @@ static void svf_stage(filter_coef_t *c, int s, float g, float k, float m0, float
 }
 
 /* Glide the cutoff one step and recompute the coefficients. The 24 dB types
- * add a Butterworth stage after the resonant one. A low-pass type that has
+ * add a second stage of damping 1 + k / 2 after the resonant one (Move's,
+ * Set 57); Peak is a bell of fixed width whose gain at the cutoff is the
+ * Peak gain, boost or cut alike. A low-pass type that has
  * reached the top is bypassed, with its state cleared for when it comes
  * back. Bounded: one tan per call. */
 static void filter_update(live_chopper_t *inst) {
@@ -1747,17 +1749,17 @@ static void filter_update(live_chopper_t *inst) {
     float g = tanf((float)M_PI * hz / MOVE_SAMPLE_RATE);
     float k = inst->filter_k;
     if (type == FILTER_PEAK) {
-        float a = inst->filter_peak_a;
-        float kp = 1.0f / (FILTER_PEAK_Q * a);
-        svf_stage(c, 0, g, kp, 1.0f, kp * (a * a - 1.0f), 0.0f);
+        svf_stage(c, 0, g, FILTER_PEAK_K, 1.0f, FILTER_PEAK_K * (inst->filter_peak_g - 1.0f), 0.0f);
         c->stages = 1;
     } else if (type == FILTER_HP24) {
+        float k2 = 1.0f + 0.5f * k;
         svf_stage(c, 0, g, k, 1.0f, -k, -1.0f);
-        svf_stage(c, 1, g, FILTER_K_OPEN, 1.0f, -FILTER_K_OPEN, -1.0f);
+        svf_stage(c, 1, g, k2, 1.0f, -k2, -1.0f);
         c->stages = 2;
     } else {
+        float k2 = 1.0f + 0.5f * k;
         svf_stage(c, 0, g, k, 0.0f, 0.0f, 1.0f);
-        svf_stage(c, 1, g, FILTER_K_OPEN, 0.0f, 0.0f, 1.0f);
+        svf_stage(c, 1, g, k2, 0.0f, 0.0f, 1.0f);
         c->stages = type == FILTER_LP24 ? 2 : 1;
     }
     if (c->stages < 2) {

@@ -1517,3 +1517,58 @@ cross toolchain's glibc is `fmod@GLIBC_2.38`; the Move has 2.35, so that
 `dsp.so` wouldn't load there, with every host test passing. It uses
 `floor` now, and `scripts/build.sh` refuses a `dsp.so` that needs any
 glibc symbol past 2.35.
+
+### Filter (Sets 57, 58)
+
+Set 57 (`tools/fxlab/sets/set57_filter_scout.json`) and Set 58
+(`set58_filter_res_peak.json`), recorded 2026-11-28: each type's impulse
+response (silence_click at Gain -12 dB, so a boost stays under the
+capture's knee), a loud drum and a quiet sine on a Resonance 0.9 peak,
+and Resonance 10-85 % and Peak at -12 to +12 dB.
+
+Reading them: the click is the sample's frame 0, which the 0.1 ms
+Attack mutes (0, 1/4, 1/2, 3/4, then 1 over the first frames, after the
+filter), so a take isn't the bare filter's response. The fit runs the
+same chain (click -> filter -> that ramp, at the take's dry level, the
+lag searched) and fits the filter's parameters to Move's samples. The
+first fit locked one ringing period off on the resonant pads (44 frames
+at 1 kHz); a lag window of 20-40 frames settles it.
+
+Before that, fx_render had to change: it set the cutoff and played the
+note in the same block, so our cutoff was still gliding down from 22 kHz
+when the click came, and the click went through all but unfiltered. It
+renders an idle block first now, as on the device (the knobs are set
+before a pad is hit, and an idle block lands the glide).
+
+What Move's filter is, every pad within 0.25 LSB of the fit:
+
+- A bilinear (TPT) state-variable filter at exactly the set cutoff (a
+  free cutoff scale fits 1.0000), the same at 100 Hz, 1 kHz and 10 kHz.
+  Transpose doesn't move it (pad 13 = pad 3). Linear: the drum at 0 dB
+  and the sine on the 0.9 peak (+25 dB) fit the click's model 58-61 dB
+  below the signal. Repeatable: pad 16 = pad 2.
+- One stage of damping k for Low-Pass 12; Low-Pass 24 and High-Pass 24
+  are a stage of k then one of 1 + k / 2 (Set 57: 0.4677 / 1.2349 at
+  45 %, 0.0541 / 1.0271 at 90 %; tied, one k fits as well).
+- Resonance r: Q = 1 / k = 0.5 + 2 r / (1 - r) (Set 58, LP12: k 1.3840,
+  0.9998, 0.7369, 0.5454, 0.3999, 0.2857, 0.1935, 0.1176, 0.0845 at
+  10-85 %; Set 57 0.4681 at 45 %, 0.0541 at 90 %). Resonance 0 is
+  critically damped: -6 dB a stage at the cutoff.
+- Peak: x + kp (G - 1) * band-pass(kp), kp = 5/3 (Q 0.6), G the Peak
+  Gain (linear); its gain at the cutoff is G. The same kp for -12, -6,
+  +6 and +12 dB at 100 Hz, 1 kHz and 10 kHz, so a cut is narrower than
+  the boost of the same size. Resonance doesn't change it (pads 9 and
+  10 are identical); at 0 dB it is transparent.
+
+Ours before: a Butterworth stage (k = sqrt 2) at Resonance 0, k falling
+exponentially to 0.1 at 0.9, a fixed Butterworth second stage, and a
+Q 1 bell whose damping scaled with the gain: LP24 at Resonance 0 was -6
+dB at the cutoff where Move is -12, and the 0.9 peaks +17-20 dB where
+Move's are +25.
+
+Built (plugin.c `set_filter_res`, `filter_update`): renders of both Sets
+now match Move's takes within 0.08 LSB rms on every click pad (the
+16-bit floor), the drum and the sine 76 and 83 dB below. Not measured:
+how Move's cutoff moves while a knob turns (ours glides ~10 ms in
+octaves); where Move clamps the cutoff near Nyquist (ours at 0.45 of the
+rate).
