@@ -77,6 +77,11 @@ int main(int argc, char **argv) {
     wr32(f, MOVE_SAMPLE_RATE); wr32(f, MOVE_SAMPLE_RATE * 4); wr16(f, 4); wr16(f, 16);
     fwrite("data", 1, 4, f); wr32(f, data);
 
+    /* One idle block first, as on the device, where the knobs are set
+     * before a pad is hit: with nothing playing, the cutoff's glide and
+     * the gain's ramp land on their targets, so the note starts on them
+     * (not gliding down from 22 kHz through the first click). */
+    api->render_block(inst, out, MOVE_FRAMES_PER_BLOCK);
     midi(api, inst, 0x90, 68, 127);
     int written = 0;
     for (int b = 0; b < blocks; b++) {
