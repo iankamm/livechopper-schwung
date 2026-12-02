@@ -4,10 +4,7 @@
 
 Chop a sample across your Ableton Move's pads by ear while it plays.
 Inspired by the sample chopping workflow from the SP-404, MPC Sample, and
-Ableton Live's Simpler and Drum Sampler instruments. Fine-tune the chops, shape them with the drum
-sampler's effects and filter, then export a Move drum rack preset or a
-folder of WAV files. See [docs/SPEC.md](docs/SPEC.md) for more details and
-[docs/PLAN.md](docs/PLAN.md) for what's planned.
+Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change their settings globally with native effects/filter, then export to a Move drum rack preset or folder of WAVs. See [docs/SPEC.md](docs/SPEC.md) for more details.
 
 ## Controls
 
@@ -25,7 +22,9 @@ folder of WAV files. See [docs/SPEC.md](docs/SPEC.md) for more details and
 | Play | Play / stop Move set | — |
 | Back | Exit menu (keep for later / exit) | — |
 
-The knobs follow the two banks of Move's own Drum Sampler, so each control is where Move has it, and they step and read out as Move's do (measured on a Move: same ranges, curves, 131 clicks end to end, and Shift as a tenth-of-a-click fine adjust).
+---
+
+The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob.
 
 **Main knobs** (Up)
 
@@ -34,18 +33,18 @@ The knobs follow the two banks of Move's own Drum Sampler, so each control is wh
 | 1 | Transpose | Detune |
 | 2 | Slice start | Zoom |
 | 3 / 4 | Attack / hold | Fine adjust |
-| 5 | Decay | Length (the slice's end) |
-| 6 | Effect: Stretch, Loop, Pitch Env, Punch, 8-Bit, FM, Ring Mod, Sub Osc, Noise | — |
-| 7 / 8 | The effect's two settings (8-Bit: rate / decay) | Fine adjust |
+| 5 | Decay | Length/Slice end |
+| 6 | Effect Type | — |
+| 7 / 8 | Effect Parameters | Fine adjust |
 
 **Filter & Setup knobs** (Down)
 
 | Knob | Function | Shift |
 |------|----------|-------|
 | 1 | Filter frequency | Fine adjust |
-| 2 | Resonance (Peak gain on Peak) | Fine adjust |
-| 3 | Filter type: Low-Pass 12 / 24, High-Pass 24, Peak | — |
-| 4 | Envelope mode: Trigger (one-shot) / Gate (plays while held) | — |
+| 2 | Resonance (Peak: Gain) | Fine adjust |
+| 3 | Filter Type | — |
+| 4 | Envelope Mode: Trigger / Gate | — |
 | 8 | Gain | Fine adjust |
 
 Envelope, gain, transpose, detune, the effect and the filter apply to all pads. In chop mode the volume envelope, all nine effects and the filter approximate Move's own (checked against recordings of Move's output), so a chop sounds as the exported pad will. The exported drum rack gets Move's own. Settings can be adjusted per pad after exporting to a native drum preset.
@@ -58,7 +57,7 @@ LiveChopper 1.0.0 has been tested on a Move running Schwung 1.9.4, the
 newest release at the time, with no problems found. CI runs the host tests
 against both 1.7.3 and the newest Schwung release.
 
-## Build and Install
+## Build
 
 ```bash
 ./scripts/test.sh           # host-side tests (gcc, node; Python checks against
@@ -74,9 +73,16 @@ The tests expect [schwung](https://github.com/charlesvestal/schwung) and
 checked out next to this repo. CI runs the same tests and the ARM64 build on
 every push and pull request.
 
-To install, use the tarball you built or download `live-chopper-module.tar.gz`
-from [Releases](https://github.com/iankamm/livechopper-schwung/releases),
-where each version's notes say what changed:
+## Install
+
+**Module Store (Recommended)**
+
+With Schwung installed on your Move (see: https://schwung.dev/install.html), navigate to the module store at http://move.local:7700/modules, scroll down to Available modules, find LiveChopper, and select Install.
+
+**Manual**
+
+Use built tarball or download `live-chopper-module.tar.gz`
+from [Releases](https://github.com/iankamm/livechopper-schwung/releases):
 
 - **Web manager:** upload the tarball at http://move.local:7700/modules
   (custom install), then restart Schwung.
