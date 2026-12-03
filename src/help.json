@@ -43,7 +43,7 @@
         "Down/Up: Filter &",
         " Setup / Main knobs",
         "Shift+Jog click:",
-        " tools menu",
+        " normalize",
         "Play: play/stop the",
         " Move set (set tempo",
         " and metronome in",
@@ -183,31 +183,15 @@
       ]
     },
     {
-      "title": "Tools",
+      "title": "Normalize",
       "lines": [
         "Shift+Jog click",
-        "opens Tools. Jog to",
-        "choose, click to do",
-        "it, Back to close.",
-        "",
-        "Normalize audio:",
-        " sets Gain so the",
-        " sample's peak is",
-        " at 0 dB. The file",
-        " is not changed;",
-        " the Gain knob",
-        " adjusts it from",
-        " there.",
-        "Channels: make a",
-        " stereo sample",
-        " Mono (L+R), Left",
-        " only or Right",
-        " only. Asks first,",
-        " then replaces the",
-        " file with a",
-        " 1-channel one.",
-        " Slices are kept.",
-        "Back: close"
+        "sets Gain so the",
+        "sample's peak is at",
+        "0 dB. The file is",
+        "not changed; the",
+        "Gain knob adjusts",
+        "it from there."
       ]
     }
   ]

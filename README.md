@@ -13,7 +13,7 @@ Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change 
 | Red pad | Select and play slice | — |
 | Blue pad | Chop at the playhead | — |
 | Jog wheel | Adjust slice start | Fine adjust |
-| Jog click | — | Tools menu |
+| Jog click | — | Normalize (adjusts Gain to sample peak) |
 | Down / Up | Filter & Setup knobs / Main knobs | — |
 | Left / Right | Previous / next slice | — |
 | Delete | Delete slice | — |
