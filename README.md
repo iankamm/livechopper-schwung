@@ -3,8 +3,7 @@
 ![LiveChopper chopping a sample across the Move's pads](docs/images/demo.gif)
 
 Chop a sample across your Ableton Move's pads by ear while it plays.
-Inspired by the sample chopping workflow from the SP-404, MPC Sample, and
-Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change their settings globally with native effects/filter, then export to a Move drum rack preset or folder of WAVs. See [docs/SPEC.md](docs/SPEC.md) for more details.
+Inspired by the sample chopping workflow from the MPC line, SP-404 MKII and EP-133 K.O. II as well as Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change their settings globally with native effects/filters, then export to a Move drum rack preset (or folder of WAVs) and tune each pad separately.
 
 ## Controls
 
@@ -24,7 +23,7 @@ Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change 
 
 ---
 
-The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob.
+The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob. If you know the native Drum Kit controls, you know almost all of this module's controls.
 
 **Main knobs** (Up)
 
@@ -47,14 +46,13 @@ The knobs follow the two banks of Move's own Drum Sampler for the most part, wit
 | 4 | Envelope Mode: Trigger / Gate | — |
 | 8 | Gain | Fine adjust |
 
-Envelope, gain, transpose, detune, the effect and the filter apply to all pads. In chop mode the volume envelope, all nine effects and the filter approximate Move's own (checked against recordings of Move's output), so a chop sounds as the exported pad will. The exported drum rack gets Move's own. Settings can be adjusted per pad after exporting to a native drum preset.
+Envelope, gain, transpose, detune, the effect and the filter apply to all pads. In chop mode the effects/filters approximate Move's own so a chop should sound as the exported pad will. Settings can be adjusted per pad after exporting to a native drum preset.
 
 ## Requirements
 
 [Schwung](https://github.com/charlesvestal/schwung) 1.7.3 or later installed on your Ableton Move.
 
-LiveChopper 1.0.0 has been tested on a Move running Schwung 1.9.5, the
-newest release at the time, with no problems found. CI runs the host tests
+LiveChopper 1.1.0 has been tested on a Move running Schwung 1.9.5 with no problems found. CI runs the host tests
 against both 1.7.3 and the newest Schwung release.
 
 ## Build
