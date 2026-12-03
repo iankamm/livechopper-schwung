@@ -81,7 +81,7 @@ With Schwung installed on your Move (see: https://schwung.dev/install.html), nav
 
 **Manual**
 
-Use built tarball or download `live-chopper-module.tar.gz`
+Using built tarball or `live-chopper-module.tar.gz`
 from [Releases](https://github.com/iankamm/livechopper-schwung/releases):
 
 - **Web manager:** upload the tarball at http://move.local:7700/modules
