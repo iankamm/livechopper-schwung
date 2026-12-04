@@ -3,7 +3,10 @@
 ![LiveChopper chopping a sample across the Move's pads](docs/images/demo.gif)
 
 Chop a sample across your Ableton Move's pads by ear while it plays.
-Inspired by the sample chopping workflow from the MPC line, SP-404 MKII and EP-133 K.O. II as well as Ableton Live's Simpler and Drum Sampler instruments. Dial in your chops, change their settings globally with native effects/filters, then export to a Move drum rack preset (or folder of WAVs) and tune each pad separately.
+
+Inspired by the sample chopping workflow from the MPC line, SP-404 MKII and EP-133 K.O. II as well as Ableton Live's Simpler and Drum Sampler instruments.
+
+Dial in your chops, change their settings globally with native effects/filters, then export to a Move drum rack preset (or folder of WAVs) and tune each pad separately.
 
 ## Controls
 
