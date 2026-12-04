@@ -26,7 +26,7 @@ Dial in your chops, change their settings globally with native effects/filters, 
 
 ---
 
-The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob. If you know the native Drum Kit controls, you know almost all of the knob controls.
+The knobs follow the two banks of Move's own Drum Sampler with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob. If you know the native Drum Kit controls, you know almost all of the knob controls already.
 
 **Main knobs** (Up)
 
