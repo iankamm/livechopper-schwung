@@ -91,12 +91,12 @@ from [Releases](https://github.com/iankamm/livechopper-schwung/releases):
 
 ## Using LiveChopper
 
-1. Open LiveChopper from Schwung's Tools menu (Shift + Step 13) and select LiveChopper.
+1. Open LiveChopper from Schwung's Tools menu (Shift + Step 13).
 2. Navigate to and select sample to chop.
 3. Chop sample using [controls](#controls) shown above.
-4. Press Record button to enter export screen, where you can rename and then choose a drum preset or folder of WAV files.
+4. Press Record button to enter export screen, where you can modify name and then choose to export to a drum preset or folder of WAV files.
 
-LiveChopper features a 'Keep for later' option upon exiting a sample chopping session, enabling users to make adjustments to their Move set and come back to LiveChopper with the chops still saved. This feature is non-destructive and not implemented with a project file, so upon opening another tool or rebooting the session will be reset.
+LiveChopper features a 'Keep for later' option upon exiting a sample chopping session, enabling users to make adjustments to their Move set and come back to LiveChopper with the chops still saved. This feature is non-destructive and not implemented with a project file, so upon opening another tool or rebooting, the session will be reset.
 
 ## Credits
 
