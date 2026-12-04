@@ -98,7 +98,7 @@ from [Releases](https://github.com/iankamm/livechopper-schwung/releases):
 
 ## AI Disclosure
 
-> "Development is heavily assisted by Claude Code. I do not consider myself a developer, but I have some computer science knowledge and experience with (non-AI-assisted) C, JavaScript, and embedded systems development. I understand some of the logic and general development/testing process, but I did not write any source code here by hand or manually review the vast majority of lines. [`docs/PLAN.md`](docs/PLAN.md) contains much of the development process history. Every release was tested by me on my Ableton Move."
+> "Development is heavily assisted by Claude Code. I do not consider myself a developer, but I have some computer science knowledge and experience with (non-AI-assisted) C/JavaScript/Python/embedded systems development. I understand some of the logic and general development/testing process, but I did not write any source code here by hand or manually review the vast majority of lines. [`docs/PLAN.md`](docs/PLAN.md) contains much of the development process history. Every release was tested by me on my Ableton Move."
 
 \- Human
 
