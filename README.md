@@ -23,7 +23,7 @@ Inspired by the sample chopping workflow from the MPC line, SP-404 MKII and EP-1
 
 ---
 
-The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob. If you know the native Drum Kit controls, you know almost all of this module's controls.
+The knobs follow the two banks of Move's own Drum Sampler for the most part, with the exceptions of Choke, Filter Velocity, and Pan, and the addition of a Gain knob. If you know the native Drum Kit controls, you know almost all of the knob controls.
 
 **Main knobs** (Up)
 
