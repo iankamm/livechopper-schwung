@@ -122,7 +122,7 @@ static void get(void *inst, const char *k, char *buf, int len) {
 
 static void *load(const char *path) {
     void *inst = api->create_instance(".", NULL);
-    /* At the sample's own level, as fx_render renders; the "Level" case
+    /* At the sample's own level, as the Move comparisons render; the "Level" case
      * checks the default. */
     param(inst, "level_ref", "dry");
     param(inst, "attack_us", "0");          /* the raw sample from frame 0 (the default is 0.1 ms) */

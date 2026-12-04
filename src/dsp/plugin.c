@@ -85,10 +85,10 @@
  * 44100) of it on the envelope's clock (0.8465 at 0.1 ms). The output is
  * env_gain x PEAK_LEVEL, so a chop plays as loud as the exported pad does
  * on Move. set_param("level_ref", "dry") instead scales it so the Attack's
- * dry level at 0 st under Hold Inf is unity, as fxlab levels Move's takes
- * (by their dry pads at the same Attack): the host tools
- * (tests/dsp_test.c, tools/fxlab/fx_render.c) render that way, so the
- * Move references keep their level; "move" is the default.
+ * dry level at 0 st under Hold Inf is unity, as Move's takes are levelled
+ * (by their dry pads at the same Attack): the host tools (tests/dsp_test.c
+ * and the Move-comparison renderer) render that way, so the Move
+ * references keep their level; "move" is the default.
  *
  * Crush: set_param("crush_hz"), 0 = off or 1000-30000 Hz, the range of the
  * drum sampler's 8-Bit effect, which the exported preset sets. Playback

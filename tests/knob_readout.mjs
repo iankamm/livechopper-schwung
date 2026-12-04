@@ -1,11 +1,12 @@
-// Move's readout and value at knob positions, for tools/fxlab/fxlab.py
-// accept-set. Each request is [knob key, u]: u in 0..1 picks one of the
-// knob's dialable positions (dialPositions), spread along its travel.
+// Move's readout and value at knob positions, for accept-set in fxlab, the
+// Move-comparison toolkit kept outside this repo. Each request is
+// [knob key, u]: u in 0..1 picks one of the knob's dialable positions
+// (dialPositions), spread along its travel.
 //
-//   node tools/fxlab/knob_readout.mjs '[["punch_amount", 0.37], ...]'
+//   node tests/knob_readout.mjs '[["punch_amount", 0.37], ...]'
 //   -> [["37 %", 0.3746, 490], ...]   (readout, value, position)
 import { pathToFileURL } from 'node:url';
-import { KNOBS, KNOB_UNITS, KNOB_CLICK, knobValue, formatKnob, stepKnob } from '../../src/knobs.mjs';
+import { KNOBS, KNOB_UNITS, KNOB_CLICK, knobValue, formatKnob, stepKnob } from '../src/knobs.mjs';
 
 // The positions an acceptance Set may draw: ones LiveChopper's preview can
 // be dialled to from the readout alone. The preview spins each knob to its

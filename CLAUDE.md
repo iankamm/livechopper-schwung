@@ -1,7 +1,8 @@
 # LiveChopper: a Schwung module
 
 This repo is a standalone module for the Schwung framework on Ableton Move.
-We do NOT modify the framework. Never edit files outside this repo.
+We do NOT modify the framework. Never edit files outside this repo, except
+the private fxlab toolkit in ../livechopper-fxlab (see Workflow).
 
 Feature spec: docs/SPEC.md. Read it before proposing or writing code.
 Planned work: docs/PLAN.md. Design findings: docs/NOTES.md. Release notes:
@@ -53,17 +54,21 @@ check); keep those. Also read its own CLAUDE.md.
   - tests/knobs_test.mjs checks the knob model against Move's readouts;
   - tests/ui_smoke.mjs runs ui.js under node with a fake host and DSP,
     checking the exported preset too;
-  - when build/.venv exists (tools/fxlab/setup_env.sh), the Move
-    references: tests/fxlab_selftest.py and `fxlab.py refs-check`, which
-    holds plugin.c to Move's recorded curves in tests/move_refs/ (an effect
-    matched to Move adds its refs there, PLAN "Method"). CI skips these.
+  - when ../livechopper-fxlab and its venv exist (its setup_env.sh), the
+    Move references: its check.sh runs its selftest.py and
+    `fxlab.py refs-check`, which holds plugin.c to Move's recorded curves
+    in its move_refs/ (an effect matched to Move adds its refs there, PLAN
+    "Method"). CI skips these.
 
   Add checks there for each new feature. The pre-commit hook
   (scripts/install-hooks.sh) runs test.sh on every commit; never bypass it
   with --no-verify.
 - scripts/ holds only what users and contributors run (build, test,
   install, hooks). The Move-comparison toolkit (fxlab.py, fx_render.c,
-  test WAVs, its venv setup) lives in tools/fxlab/.
+  test WAVs, Move Set specs, Move references, its venv setup) is private:
+  ../livechopper-fxlab, its own git repo, never pushed to this one. It
+  renders this repo's plugin.c and reads tests/knob_readout.mjs, so keep
+  those two working for it. Don't name its internals in public files.
 - Do not deploy to the device or run ssh commands without asking first.
   Agreeing to a device session isn't a go: wait for the user's "start"
   before recording, ssh or deploying.

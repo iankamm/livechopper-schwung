@@ -17,13 +17,12 @@ echo "=== UI ==="
 node tests/ui_smoke.mjs | tail -1
 
 # Move references (docs/PLAN.md step 4, "When an effect is done"): plugin.c
-# against Move's curves in tests/move_refs/. Needs the analysis venv.
+# against Move's recorded curves, held in the private fxlab toolkit checked
+# out next to this repo (or at $FXLAB_DIR). Skipped without it or its venv.
 echo "=== Move references ==="
-if [ -x build/.venv/bin/python ]; then
-    export PYTHONDONTWRITEBYTECODE=1
-    build/.venv/bin/python tools/fxlab/make_test_wavs.py > /dev/null
-    build/.venv/bin/python tests/fxlab_selftest.py
-    build/.venv/bin/python tools/fxlab/fxlab.py refs-check
+FXLAB_DIR="${FXLAB_DIR:-$REPO_ROOT/../livechopper-fxlab}"
+if [ -x "$FXLAB_DIR/build/.venv/bin/python" ]; then
+    LIVECHOPPER_REPO="$REPO_ROOT" "$FXLAB_DIR/check.sh"
 else
-    echo "skipped: no analysis venv (tools/fxlab/setup_env.sh)"
+    echo "skipped: no fxlab toolkit with its venv at $FXLAB_DIR"
 fi

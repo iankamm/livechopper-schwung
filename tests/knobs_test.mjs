@@ -197,12 +197,12 @@ check(stepKnob(KNOBS.attack, 0, 1) === 10 && stepKnob(KNOBS.attack, 0, 3) === 30
 check(stepKnob(KNOBS.hold, 1300, 1) === KNOB_UNITS, 'the last click is short');
 check(near(10 / KNOB_UNITS, 0.00764526, 1e-6), 'a click is Move\'s 0.00764526 of the travel');
 
-// ---- accept-set's dialable positions (tools/fxlab/knob_readout.mjs) ----
+// ---- accept-set's dialable positions (tests/knob_readout.mjs) ----
 // Turned to the bottom, then whole clicks either way short of the top: a
 // drawable readout on screen is always its own position, however the knob
 // got there.
 {
-  const { dialPositions, readouts } = await import('../tools/fxlab/knob_readout.mjs');
+  const { dialPositions, readouts } = await import('./knob_readout.mjs');
   let seed = 1;
   const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   for (const name of Object.keys(KNOBS)) {

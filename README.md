@@ -61,8 +61,7 @@ against both 1.7.3 and the newest Schwung release.
 ## Build
 
 ```bash
-./scripts/test.sh           # host-side tests (gcc, node; Python checks against
-                            # Move recordings once tools/fxlab/setup_env.sh has run)
+./scripts/test.sh           # host-side tests (gcc, node)
 ./scripts/build.sh          # aarch64-linux-gnu-gcc if installed, else Docker
 ./scripts/install-hooks.sh  # once per clone: run the tests on every commit
 ```
