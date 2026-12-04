@@ -10,16 +10,16 @@ Inspired by the sample chopping workflow from the MPC line, SP-404 MKII and EP-1
 | Control | Function | Shift |
 |---------|----------|-------|
 | Red pad | Select and play slice | — |
-| Blue pad | Chop at the playhead | — |
+| Blue pad | Chop at playhead | — |
 | Jog wheel | Adjust slice start | Fine adjust |
-| Jog click | — | Normalize (adjusts Gain to sample peak) |
-| Down / Up | Filter & Setup knobs / Main knobs | — |
+| Jog click | — | Normalize (sets Gain to sample peak) |
+| Down / Up | Filter/Setup knobs / Main knobs | — |
 | Left / Right | Previous / next slice | — |
 | Delete | Delete slice | — |
 | Undo | Undo | Redo |
 | Record | Export menu | — |
 | Play | Play / stop Move set | — |
-| Back | Exit menu (keep for later / exit) | — |
+| Back | Exit menu | — |
 
 ---
 
@@ -32,7 +32,7 @@ The knobs follow the two banks of Move's own Drum Sampler for the most part, wit
 | 1 | Transpose | Detune |
 | 2 | Slice start | Zoom |
 | 3 / 4 | Attack / hold | Fine adjust |
-| 5 | Decay | Length/Slice end |
+| 5 | Decay | Length (Slice end) |
 | 6 | Effect Type | — |
 | 7 / 8 | Effect Parameters | Fine adjust |
 
